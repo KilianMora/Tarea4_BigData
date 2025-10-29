@@ -1,0 +1,168 @@
+Instalacion de MongoDB
+Sudo apt Install -y mongodb-org
+
+Correr el servicio:
+Sudo systemctl start mongod
+
+Entrar al servicio
+Mongosh:
+
+Creación del usuario:
+Use tienda-online
+
+Creacion de colecciones:
+db.createCollection("productos")
+db.createCollection("clientes")
+db.createCollection("pedidos")
+
+Insertar 50 documentos para la colección de productos:
+for (let i = 1; i <= 50; i++) {
+  db.productos.insertOne({
+    nombre: "Producto_" + i,
+    categoria: i % 2 === 0 ? "Bebidas" : "Snacks",
+    precio: Math.floor(Math.random() * 20000) + 5000,
+    stock: Math.floor(Math.random() * 100) + 10
+  });
+}
+
+Insertar 30 clientes para la coleccion de clientes: 
+for (let i = 1; i <= 40; i++) {
+  db.pedidos.insertOne({
+    cliente: "Cliente_" + Math.floor(Math.random() * 30 + 1),
+    producto: "Producto_" + Math.floor(Math.random() * 50 + 1),
+    cantidad: Math.floor(Math.random() * 5) + 1,
+    total: Math.floor(Math.random() * 80000) + 10000,
+    fecha: new Date()
+  });
+}
+
+Insertar 40 pedidos enlazando clientes y productos al azar.
+for (let i = 1; i <= 40; i++) {
+  db.pedidos.insertOne({
+    cliente: "Cliente_" + Math.floor(Math.random() * 30 + 1),
+    producto: "Producto_" + Math.floor(Math.random() * 50 + 1),
+    cantidad: Math.floor(Math.random() * 5) + 1,
+    total: Math.floor(Math.random() * 80000) + 10000,
+    fecha: new Date()
+  });
+}
+
+Inserción de documento en la colección de productos:
+db.productos.insertOne({
+  nombre: "Café Premium",
+  categoria: "Bebidas",
+  precio: 15000,
+  stock: 45
+})
+
+Selección de documentos que se encuentren en la colección de productos, y que contenga un precio mayor a 10000:
+db.productos.find({ precio: { $gt: 10000 } }).pretty()
+
+Selección de un solo documento en la colección productos:
+db.productos.findOne()
+
+Actualización de un documento en especifico:
+db.productos.updateOne(
+  { nombre: "Café Premium" },
+  { $set: { precio: 16000 } }
+)
+
+Actualización para varios productos, para el caso incrementar en 10 unidades el stock de los productos tipo “Snacks”:
+db.productos.updateMany(
+  { categoria: "Snacks" },
+  { $inc: { stock: 10 } }
+)
+
+Eliminación de un documento en específico:
+db.productos.deleteOne({ nombre: "Café Premium" })
+
+Eliminación de varios documentos para el caso eliminar todos los productos con stock 0 (agotados):
+db.productos.deleteMany({ stock: 0 })
+
+Productos con precio mayor a 15,000:
+db.productos.find({ precio: { $gt: 15000 } }).pretty()
+
+Productos con stock entre 20 y 50:
+db.productos.find({ stock: { $gte: 20, $lte: 50 } }).pretty()
+
+Productos que no sean de la categoría “Snacks”:
+db.productos.find({ categoria: { $ne: "Snacks" } }).pretty()
+
+Bebidas con precio mayor a 10,000:
+db.productos.find({
+  $and: [
+    { categoria: "Bebidas" },
+    { precio: { $gt: 10000 } }
+  ]
+}).pretty()
+
+Productos que sean “Bebidas” o cuyo stock sea menor de 15:
+db.productos.find({
+  $or: [
+    { categoria: "Bebidas" },
+    { stock: { $lt: 15 } }
+  ]
+}).pretty()
+
+Productos cuyo precio esté entre 5,000 y 20,000:
+db.productos.find({
+  precio: { $gte: 5000, $lte: 20000 }
+}).pretty()
+
+Contar cuántos productos hay por categoría para este caso agrupa los productos en “Bebidas” y “Snacks” y muestra cuántos hay en cada una:
+db.productos.aggregate([
+  {
+    $group: {
+      _id: "$categoria",          // Agrupa por categoría
+      total_productos: { $sum: 1 } // Cuenta los productos en cada grupo
+    }
+  }
+])
+
+Calcular el precio promedio por categoría, para este caso da el precio medio de los productos dentro de cada tipo de categoría. Muy útil para comparar gamas de productos:
+db.productos.aggregate([
+  {
+    $group: {
+      _id: "$categoria",
+      precio_promedio: { $avg: "$precio" }
+    }
+  }
+])
+
+Calcular el total de stock disponible para este caso suma todos los valores del campo stock, lo cual permite conocer el inventario total:
+db.productos.aggregate([
+  {
+    $group: {
+      _id: null, // No agrupa por nada, es global
+      stock_total: { $sum: "$stock" }
+    }
+  }
+])
+
+Promedio de precio por rango de stock, para este caso crea rangos de stock y calcula el promedio de precios por cada grupo (útil para análisis por disponibilidad):
+db.productos.aggregate([
+  {
+    $bucket: {
+      groupBy: "$stock",
+      boundaries: [0, 20, 50, 100, 200],
+      default: "Más de 200",
+      output: {
+        promedio_precio: { $avg: "$precio" },
+        total_productos: { $sum: 1 }
+      }
+    }
+  }
+])
+
+Obtener las 5 categorías más costosas (orden descendente) para este caso Ordena las categorías según su precio promedio y muestra las cinco más costosas:
+db.productos.aggregate([
+  { $group: { _id: "$categoria", promedio_precio: { $avg: "$precio" } } },
+  { $sort: { promedio_precio: -1 } },
+  { $limit: 5 }
+])
+
+
+
+
+
+
